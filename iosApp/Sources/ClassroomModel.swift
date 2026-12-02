@@ -9,15 +9,18 @@ final class ClassroomModel {
     private(set) var buildings = [ClassroomFilters.allBuildings]
     private(set) var availability: LoadPhase<ClassroomAvailability> = .idle
 
+    let campusEnabled: Bool
+
     @ObservationIgnored private let service: any ClassroomService
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var queryID = UUID()
 
     private static let campusKey = "preferredCampus"
 
-    init(service: any ClassroomService, defaults: UserDefaults = .standard, now: Date = .now) {
+    init(service: any ClassroomService, campusEnabled: Bool = CampusAccess.build.classrooms, defaults: UserDefaults = .standard, now: Date = .now) {
         let preferred = defaults.string(forKey: Self.campusKey).flatMap(CampusChoice.init(rawValue:)) ?? .tangdaowan
         self.service = service
+        self.campusEnabled = campusEnabled
         self.defaults = defaults
         self.preferredCampus = preferred
         self.filters = ClassroomFilters(campus: preferred, day: CampusClock.day(now))
@@ -57,7 +60,7 @@ final class ClassroomModel {
     }
 
     func query() async {
-        guard !filters.periods.isEmpty, !availability.isLoading else { return }
+        guard campusEnabled, !filters.periods.isEmpty, !availability.isLoading else { return }
         let request = filters
         let id = UUID()
         queryID = id

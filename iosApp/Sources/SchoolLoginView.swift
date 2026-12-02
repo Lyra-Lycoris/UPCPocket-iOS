@@ -37,7 +37,7 @@ struct SchoolLoginView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("取消") { Task { await timetable.cancelLogin() } }
-                        .disabled(timetable.session != .awaiting)
+                        .disabled(timetable.session != .awaiting && timetable.session != .verifying)
                 }
             }
         }

@@ -7,8 +7,14 @@ struct ClassroomView: View {
     var body: some View {
         PageScroll {
             VStack(alignment: .leading, spacing: 16) {
-                filters
-                results
+                if model.campusEnabled {
+                    filters
+                    results
+                } else {
+                    StatePanel(title: "请通过校方查询空闲教室", detail: "此版本提供学校官方查询网页。", icon: "door.left.hand.open")
+                    Link("打开校方空闲教室", destination: CampusAccess.classroomsURL)
+                        .buttonStyle(.borderedProminent)
+                }
             }
         }
         .navigationTitle("空闲教室")
