@@ -25,6 +25,14 @@ xcodebuild test -project iosApp/UPCPocket.xcodeproj -scheme UPCPocket \
 
 「服务 → 空闲教室」在同一测试构建中打开原生查询。上午、下午和晚上为快捷组，启用快捷组时日期和校区变更后自动查询，自选节次由「查询空闲教室」提交。
 
+## 在 Device Hub 测试图书馆预约
+
+`UPCPocketCampusPilot` 模拟器构建提供「服务 → 图书馆座位预约」。在 App 内打开学校统一认证后，图书馆会校验本人身份。用户可选择将已验证的图书馆会话保存到本机钥匙串。下次进入会重新校验身份，会话过期时通过校方认证续登。
+
+唐岛湾 libseat 使用原生房间筛选、座号搜索和座位图。预约使用学校实际提供的起止时段，并在确认后再次核对座位与时段。「我的预约」可查看当前记录、取消有效预约和分页读取历史记录。学校要求预约验证码时，App 停在提交前并提示。学校写操作仍需本人验收。
+
+图标来自 Android 项目的原始 SVG。iOS 使用同底色的无透明通道 PNG，由系统应用主屏图标遮罩。 [原始 SVG](https://github.com/dlam12138/UPCPocket/blob/d338fe6958f244ad75142b484bddcbff13a87bb0/docs/images/app-icon.svg) · [许可](Sources/AndroidAppIconLicense.txt)
+
 ## 签名内测分发
 
 面向 PR 的 [KMP CI](https://github.com/UPC-Open-Dev/UPCPocket-iOS/actions/workflows/kmp-ci.yml) 上传合成测试的 `.xcresult`，同时编译无签名的 Release 真机目标进行兼容性检查。受信任内测包通过 [Signed offline TestFlight](../.github/workflows/offline-testflight.yml) 构建，使用项目 Apple 团队签名，上传到 TestFlight Internal Testing。Archive 写入受审查的完整提交 SHA，并与调度参数和通过的 `main` CI 核对。

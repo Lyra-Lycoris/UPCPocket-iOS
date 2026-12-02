@@ -106,6 +106,12 @@ func completeTimetableLogin(
 
 XcodeGen 将 `DirectoryData.json` 加入 App bundle。SwiftUI 从 bundle 加载该资源，KMP 负责解析、校验和筛选。资料只收录学校公开的办公电话、办事地点和官网来源，离线可用。校园通讯录走原生页面。普通构建的空闲教室页面提供校方网页。启用校园能力时，服务目录中的课表和空闲教室走各自的原生页面。官网条目交由系统浏览器打开。唐岛湾电费沿用校方微信授权入口，古镇口由独立官网处理，TLS 校验由系统执行。 [SwiftUI 通讯录](../iosApp/Sources/DirectoryView.swift) · [KMP 目录](../shared/src/commonMain/kotlin/com/upcpocket/shared/directory/CampusDirectory.kt) · [资料许可](../iosApp/Sources/DirectoryLicense.txt)
 
+## 图书馆原生预约
+
+图书馆使用独立的 `CAMPUS_LIBRARY_PILOT` 开关和 libseat 专用会话。学校认证只在非持久化 WebKit 中进行。Swift 传输层限定图书馆 HTTPS 主机并拒绝重定向，兑换或复核后才发布本人会话。用户可选择在本设备钥匙串保存该会话。密码始终由学校页面处理。
+
+房间、座位、时段及预约状态使用 libseat 的服务端标识；座位图与座号模式使用同一布局数据。预约确认后复查座位、时段和验证码设置。取消前重读当前预约。写请求结果未知时刷新官方列表，并在当前 App 进程内阻止重复提交相同操作。模拟器验证使用合成响应；校方登录页和真实写入的验证分别记录。
+
 ## 持久化与验收
 
 iOS 在 `Library/Caches/UPCPocketCampusTimetable` 用原子写入和 `NSFileProtectionComplete` 保存校园索引及已同步周。目录由系统排除在设备备份之外，并可由系统回收。迁入前的 `Library/Caches/UPCPocketKit` 缓存清理后重新同步。Cookie 只存在内存。清理时作废会话、撤下显示，再删除磁盘快照；删除前写入清理标记，成功后移除。Swift 宿主也保留清理待完成状态，启动优先重试。 [Apple 文件目录约定](https://developer.apple.com/documentation/foundation/using-the-file-system-effectively) · [Apple 文件保护选项](https://developer.apple.com/documentation/foundation/nsdata/writingoptions/completefileprotection)

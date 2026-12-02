@@ -38,7 +38,7 @@ targets:
         CampusPilot:
           PRODUCT_BUNDLE_IDENTIFIER[sdk=iphonesimulator*]: com.upcpocket.ios.campus-pilot
           INFOPLIST_KEY_CFBundleDisplayName: UPCPocket 校园测试
-          SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphonesimulator*]: $(inherited) CAMPUS_TIMETABLE_PILOT CAMPUS_CLASSROOMS_PILOT
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphonesimulator*]: $(inherited) CAMPUS_TIMETABLE_PILOT CAMPUS_CLASSROOMS_PILOT CAMPUS_LIBRARY_PILOT
     dependencies:
       - framework: Frameworks/UPCPocketKit.xcframework
         embed: false

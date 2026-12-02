@@ -8,6 +8,7 @@ struct UPCPocketApp: App {
     @State private var classrooms = ClassroomModel(service: SchoolKitService())
     @State private var services = ServiceDirectory()
     @State private var planner = LocalPlanner()
+    @State private var library = LibraryModel()
     private let container: Result<ModelContainer, Error>
 
     init() {
@@ -20,7 +21,7 @@ struct UPCPocketApp: App {
             switch container {
             case .success(let store):
                 CampusRootView(timetable: timetable, classrooms: classrooms, services: services, planner: planner,
-                               manual: ManualTimetable(context: store.mainContext))
+                               library: library, manual: ManualTimetable(context: store.mainContext))
                     .modelContainer(store)
                     .environment(\.calendar, CampusClock.calendar)
                     .environment(\.timeZone, CampusClock.timeZone)
@@ -65,7 +66,7 @@ enum CampusDestination: String, CaseIterable, Identifiable {
 }
 
 private enum CampusPage: Hashable {
-    case settings, classrooms, directory, events, tasks
+    case settings, classrooms, directory, library, events, tasks
 }
 
 struct CampusRootView: View {
@@ -73,6 +74,7 @@ struct CampusRootView: View {
     let classrooms: ClassroomModel
     let services: ServiceDirectory
     let planner: LocalPlanner
+    let library: LibraryModel
     @State var manual: ManualTimetable
 
     @Environment(\.modelContext) private var context
@@ -163,6 +165,8 @@ struct CampusRootView: View {
                         ClassroomView(model: classrooms)
                     case .events: PlannerView(kind: .event)
                     case .tasks: PlannerView(kind: .task)
+                    case .library:
+                        LibraryView(model: library)
                     case .directory:
                         DirectoryView(preferredCampus: classrooms.preferredCampus)
                     }
@@ -207,6 +211,8 @@ struct CampusRootView: View {
             path.append(.classrooms)
         case .directory:
             path.append(.directory)
+        case .library:
+            path.append(.library)
         case .web(let url):
             openURL(url)
         }
