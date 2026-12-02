@@ -1,6 +1,20 @@
 import Foundation
 import Observation
 
+enum ClassroomPeriodGroup: String, CaseIterable {
+    case morning = "上午"
+    case afternoon = "下午"
+    case evening = "晚上"
+
+    var periods: Set<Int> {
+        switch self {
+        case .morning: Set(1...5)
+        case .afternoon: Set(6...9)
+        case .evening: Set(10...13)
+        }
+    }
+}
+
 @MainActor
 @Observable
 final class ClassroomModel {
@@ -8,6 +22,9 @@ final class ClassroomModel {
     private(set) var filters: ClassroomFilters
     private(set) var buildings = [ClassroomFilters.allBuildings]
     private(set) var availability: LoadPhase<ClassroomAvailability> = .idle
+
+    private(set) var usesPresets = true
+    private(set) var automaticQuery = UUID()
 
     let campusEnabled: Bool
 
@@ -26,6 +43,28 @@ final class ClassroomModel {
         self.filters = ClassroomFilters(campus: preferred, day: CampusClock.day(now))
     }
 
+    func open(on date: Date = .now) async {
+        guard campusEnabled else { return }
+        filters = ClassroomFilters(campus: preferredCampus, day: CampusClock.day(date))
+        buildings = [ClassroomFilters.allBuildings]
+        usesPresets = true
+        resetResult()
+        await query()
+    }
+
+    func selectPreset(_ group: ClassroomPeriodGroup) {
+        if !usesPresets {
+            filters.periods = group.periods
+        } else if group.periods.isSubset(of: filters.periods) {
+            filters.periods.subtract(group.periods)
+        } else {
+            filters.periods.formUnion(group.periods)
+        }
+        usesPresets = true
+        resetResult()
+        automaticQuery = UUID()
+    }
+
     func setPreferredCampus(_ campus: CampusChoice) {
         preferredCampus = campus
         defaults.set(campus.rawValue, forKey: Self.campusKey)
@@ -38,6 +77,7 @@ final class ClassroomModel {
         filters.building = ClassroomFilters.allBuildings
         buildings = [ClassroomFilters.allBuildings]
         resetResult()
+        if usesPresets { automaticQuery = UUID() }
     }
 
     func selectDate(_ date: Date) {
@@ -45,6 +85,7 @@ final class ClassroomModel {
         guard day != filters.day else { return }
         filters.day = day
         resetResult()
+        if usesPresets { automaticQuery = UUID() }
     }
 
     func selectBuilding(_ building: String) {
@@ -55,6 +96,7 @@ final class ClassroomModel {
 
     func togglePeriod(_ period: Int) {
         guard (1...13).contains(period) else { return }
+        usesPresets = false
         if filters.periods.remove(period) == nil { filters.periods.insert(period) }
         resetResult()
     }

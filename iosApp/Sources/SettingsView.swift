@@ -14,7 +14,7 @@ struct SettingsView: View {
                         if timetable.campusEnabled {
                             LabeledContent("状态", value: timetable.session.description)
                             if timetable.session == .signedOut {
-                                Button("校园登录") { Task { await timetable.beginLogin() } }
+                                Button("校园登录并同步课表") { Task { await timetable.beginLogin() } }
                                     .buttonStyle(.borderedProminent)
                                     .disabled(!timetable.allowsWeekActions)
                             }

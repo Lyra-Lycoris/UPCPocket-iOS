@@ -17,7 +17,7 @@ struct TimetableView: View {
     @AppStorage("timetable.layout") private var layout: TimetableLayout = .automatic
     @State private var courseDetail: TimetableGridBlock?
     @State private var showBellSchedule = false
-    @State private var showsCampus = false
+    @State private var showsCampus = true
 
     private var usesCampus: Bool {
         model.campusEnabled && (showsCampus || manual.index == nil)
@@ -72,6 +72,7 @@ struct TimetableView: View {
         .onChange(of: selection) { _, _ in courseDetail = nil }
         .onChange(of: usesCampus) { _, _ in courseDetail = nil }
         .onChange(of: model.session) { _, session in
+            if session == .signedIn { showsCampus = true }
             if session == .opening || session == .clearing || session == .cleanupRequired { courseDetail = nil }
         }
     }
@@ -81,8 +82,8 @@ struct TimetableView: View {
             VStack(alignment: .leading, spacing: 12) {
                 if model.campusEnabled, manual.index != nil {
                     Picker("课表来源", selection: $showsCampus) {
-                        Text("手动导入").tag(false)
-                        Text("校园同步").tag(true)
+                        Text("校园课表").tag(true)
+                        Text("本机导入").tag(false)
                     }
                     .pickerStyle(.segmented)
                 }

@@ -17,6 +17,13 @@ struct ClassroomView: View {
                 }
             }
         }
+        .task { await model.open() }
+        .onChange(of: model.automaticQuery) { _, token in
+            Task {
+                guard token == model.automaticQuery, model.usesPresets else { return }
+                await model.query()
+            }
+        }
         .navigationTitle("空闲教室")
         .environment(\.calendar, CampusClock.calendar)
         .environment(\.timeZone, CampusClock.timeZone)
@@ -46,6 +53,13 @@ struct ClassroomView: View {
                 Text("节次")
                     .font(.headline)
                     .accessibilityAddTraits(.isHeader)
+                HStack {
+                    ForEach(ClassroomPeriodGroup.allCases, id: \.self) { group in
+                        PocketChip(title: group.rawValue, selected: model.usesPresets && group.periods.isSubset(of: model.filters.periods)) {
+                            model.selectPreset(group)
+                        }
+                    }
+                }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: periodChipWidth), spacing: 6)], spacing: 6) {
                     ForEach(1...13, id: \.self) { period in
                         PocketChip(title: "\(period) 节", selected: model.filters.periods.contains(period), expands: true) {

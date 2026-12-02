@@ -20,10 +20,14 @@ struct HomeView: View {
     @Query(sort: \PersonalEvent.startsAt) private var events: [PersonalEvent]
     @Query(sort: \PersonalTask.dueAt) private var tasks: [PersonalTask]
 
-    private var index: LoadPhase<SchoolIndex> { manual.index.map { .ready($0) } ?? timetable.index }
+    private var index: LoadPhase<SchoolIndex> {
+        if timetable.index.value != nil { return timetable.index }
+        return manual.index.map { .ready($0) } ?? timetable.index
+    }
 
     private var todayWeek: LoadPhase<SchoolWeek> {
-        manual.today.map { .ready($0) } ?? timetable.today
+        if timetable.today.value != nil { return timetable.today }
+        return manual.today.map { .ready($0) } ?? timetable.today
     }
 
     var body: some View {
@@ -165,10 +169,16 @@ struct HomeView: View {
         if index.value != nil { return "今天不在已同步的学期范围内" }
         switch index {
         case .idle, .loading: return "正在读取本机学期信息"
-        case .failed(.cacheMissing): return "导入课表后显示教学周进度"
+        case .failed(.cacheMissing): return timetable.campusEnabled ? "校园登录后显示教学周进度" : "导入课表后显示教学周进度"
         case .failed(let issue): return issue.title
         case .ready: return "当前教学周待确认"
         }
+    }
+
+    private var timetableMissingDetail: String {
+        timetable.campusEnabled
+            ? "在课表页完成校园登录后，当前教学周会自动同步。"
+            : "导入包含今天的 V3 课表后，这里会显示课程。"
     }
 
     private func today(day: String, now: Date) -> some View {
@@ -184,7 +194,7 @@ struct HomeView: View {
             case .failed(let issue) where timetable.todayDay == nil || timetable.todayDay == day:
                 StatePanel(
                     title: issue == .cacheMissing ? "暂无今日课表" : issue.title,
-                    detail: issue == .cacheMissing ? "导入包含今天的 V3 课表后，这里会显示课程。" : issue.detail,
+                    detail: issue == .cacheMissing ? timetableMissingDetail : issue.detail,
                     icon: "calendar",
                     actionLabel: timetable.session == .cleanupRequired ? "打开设置" : "前往课表"
                 ) {

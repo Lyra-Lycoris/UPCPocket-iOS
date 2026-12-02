@@ -2,7 +2,7 @@ import SwiftUI
 import Observation
 
 enum CampusServiceRoute {
-    case classrooms, directory, web(URL)
+    case timetable, classrooms, directory, web(URL)
 }
 
 enum ServiceCategory: String, CaseIterable, Identifiable {
@@ -72,7 +72,9 @@ final class ServiceDirectory {
         web("jwc", "教务处官网", "教务通知与办事指南", "book", .campus, "https://jwc.upc.edu.cn/"),
         web("schools", "学院官网", "教学科研单位", "building.columns", .campus, "https://www.upc.edu.cn/jxkydw.htm"),
         web("gzkpower", "古镇口电费", "官方查询页 · 可能存在证书问题", "bolt", .life, "https://gzkdf.upc.edu.cn/acmswx/index.aspx"),
-        web("timetableweb", "课表网页", "官方周课表", "calendar", .study, CampusAccess.timetableURL.absoluteString),
+        CampusAccess.build.timetable
+            ? CampusService(id: "timetableweb", title: "校园课表", subtitle: "校园登录后自动同步", icon: "calendar", tint: .blue, route: .timetable, category: .study)
+            : web("timetableweb", "课表网页", "官方周课表", "calendar", .study, CampusAccess.timetableURL.absoluteString),
         web("zhidao", "知到（智慧树）", "学习平台 · 网页登录", "graduationcap", .study, "https://passport.zhihuishu.com/login"),
         web("weizhen", "惟真学堂", "石大专属 · 智慧树", "book", .study, "https://upcwzedu.zhihuishu.com/"),
         web("yuketang", "雨课堂", "学习平台 · 网页版", "graduationcap", .study, "https://www.yuketang.cn/web"),

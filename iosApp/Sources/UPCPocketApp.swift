@@ -201,6 +201,8 @@ struct CampusRootView: View {
 
     private func openService(_ service: CampusService) {
         switch service.route {
+        case .timetable:
+            select(.timetable)
         case .classrooms:
             path.append(.classrooms)
         case .directory:

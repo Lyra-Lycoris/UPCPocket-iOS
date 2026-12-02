@@ -19,6 +19,12 @@ xcodebuild test -project iosApp/UPCPocket.xcodeproj -scheme UPCPocket \
 
 模拟器测试使用独立的本地存储和合成 V3 课表。Release 界面测试记录 UPCPocketKit 的校园业务请求数，并用 `XCTApplicationLaunchMetric` 记录 App 启动到可响应的时间。生成工程以 [project.yml](project.yml) 为准。
 
+## 在 Device Hub 测试校园课表
+
+在 Xcode 选择 `UPCPocketCampusPilot` Scheme 和 iPhone 或 iPad 模拟器，运行后在 Device Hub 打开「UPCPocket 校园测试」。模拟器使用独立的 `com.upcpocket.ios.campus-pilot` 容器。经 App 内的「课表 → 登录并同步」打开学校统一认证。完成校方登录后，App 会校验业务会话并自动同步当前教学周。若自动识别尚未成功，可在登录页点「验证登录」。已缓存周和同步后的课程在原生课表展示。
+
+「服务 → 空闲教室」在同一测试构建中打开原生查询。上午、下午和晚上为快捷组，启用快捷组时日期和校区变更后自动查询，自选节次由「查询空闲教室」提交。
+
 ## 签名内测分发
 
 面向 PR 的 [KMP CI](https://github.com/UPC-Open-Dev/UPCPocket-iOS/actions/workflows/kmp-ci.yml) 上传合成测试的 `.xcresult`，同时编译无签名的 Release 真机目标进行兼容性检查。受信任内测包通过 [Signed offline TestFlight](../.github/workflows/offline-testflight.yml) 构建，使用项目 Apple 团队签名，上传到 TestFlight Internal Testing。Archive 写入受审查的完整提交 SHA，并与调度参数和通过的 `main` CI 核对。

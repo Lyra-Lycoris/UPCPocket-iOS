@@ -129,6 +129,48 @@ final class CampusModelsTests: XCTestCase {
         if case .failed(.cacheMissing) = model.week {} else { XCTFail("Expected cleared cache") }
     }
 
+    func testSettingsLoginAutomaticallySyncsAndRetriesTransientHandoff() async throws {
+        let service = FakeTimetable(index: index, today: week(), selected: week())
+        let model = TimetableModel(service: service, campusEnabled: true, defaults: defaults(), now: { self.instant("2025-09-01T01:00:00Z") })
+        await model.beginLogin()
+        let attempt = try XCTUnwrap(model.login)
+        service.complete = { .failure(.authRequired) }
+        let landing = "https://example.test/landing"
+        await model.completeLogin(id: attempt.id, landing: landing, cookies: [])
+        XCTAssertEqual(model.session, .awaiting)
+        XCTAssertEqual(model.login?.id, attempt.id)
+        XCTAssertEqual(model.notice, .authRequired)
+        XCTAssertEqual(service.syncCount, 0)
+
+        service.complete = nil
+        await model.completeLogin(id: attempt.id, landing: landing, cookies: [])
+        XCTAssertEqual(model.session, .signedIn)
+        XCTAssertNil(model.login)
+        XCTAssertEqual(service.syncedSelections, [selection])
+        XCTAssertEqual(model.week.value?.selection, selection)
+        XCTAssertEqual(model.today.value?.selection, selection)
+    }
+
+    func testSignedInWeekSelectionUsesCacheAndFetchesOnlyMissingWeek() async throws {
+        let service = FakeTimetable(index: index, today: week(), selected: week())
+        let model = TimetableModel(service: service, campusEnabled: true, defaults: defaults(), now: { self.instant("2025-09-01T01:00:00Z") })
+        await model.beginLogin()
+        let attempt = try XCTUnwrap(model.login)
+        await model.completeLogin(id: attempt.id, landing: "https://example.test/landing", cookies: [])
+
+        let second = WeekSelection(term: term, number: 2)
+        service.today = .success(week(2))
+        service.selected = .failure(.cacheMissing)
+        await model.select(second)
+        XCTAssertEqual(service.syncedSelections, [selection, second])
+        XCTAssertEqual(model.week.value?.selection, second)
+
+        service.selected = .success(week())
+        await model.select(selection)
+        XCTAssertEqual(service.syncedSelections, [selection, second])
+        XCTAssertEqual(model.week.value?.selection, selection)
+    }
+
     func testCancellingLoginDuringCacheRestoreHidesOldWeek() async {
         let cached = week()
         let service = FakeTimetable(index: index, today: cached, selected: cached)
@@ -230,6 +272,25 @@ final class CampusModelsTests: XCTestCase {
         XCTAssertNil(model.week.value)
     }
 
+    func testClassroomPresetsTriggerAutomaticQueryAndCustomPeriodsDoNot() {
+        let service = FakeClassrooms()
+        let model = ClassroomModel(service: service, campusEnabled: true, defaults: defaults(), now: instant("2025-09-01T01:00:00Z"))
+        let initial = model.automaticQuery
+        model.selectPreset(.afternoon)
+        XCTAssertNotEqual(model.automaticQuery, initial)
+        XCTAssertEqual(model.filters.periods, Set(1...9))
+
+        let afterPreset = model.automaticQuery
+        model.togglePeriod(1)
+        model.selectDate(instant("2025-09-02T01:00:00Z"))
+        XCTAssertFalse(model.usesPresets)
+        XCTAssertEqual(model.automaticQuery, afterPreset)
+        model.selectPreset(.evening)
+        XCTAssertTrue(model.usesPresets)
+        XCTAssertEqual(model.filters.periods, Set(10...13))
+        XCTAssertNotEqual(model.automaticQuery, afterPreset)
+    }
+
     func testClassroomFiltersAndLateResultDiscarded() async {
         let service = FakeClassrooms()
         let model = ClassroomModel(service: service, campusEnabled: true, defaults: defaults(), now: instant("2025-09-01T01:00:00Z"))
@@ -258,7 +319,8 @@ private final class FakeTimetable: TimetableService {
     var selected: Result<SchoolWeek, PocketIssue>
     var loginCount = 0
     var cancelCount = 0
-    var syncCount = 0
+    var syncedSelections: [WeekSelection] = []
+    var syncCount: Int { syncedSelections.count }
     var signOutCount = 0
     var indexReadCount = 0
     var clearResult: Result<Void, PocketIssue> = .success(())
@@ -275,7 +337,7 @@ private final class FakeTimetable: TimetableService {
         }
         return today
     }
-    func syncWeek(_ selection: WeekSelection) async -> Result<SchoolWeek, PocketIssue> { syncCount += 1; return today }
+    func syncWeek(_ selection: WeekSelection) async -> Result<SchoolWeek, PocketIssue> { syncedSelections.append(selection); return today }
     func beginLogin() async -> Result<SchoolLogin, PocketIssue> {
         loginCount += 1
         return .success(SchoolLogin(url: URL(string: "https://example.test")!, allowsNavigation: { _ in true }, isLandingPage: { $0 == "https://example.test/landing" }, complete: { _, _ in await self.complete?() ?? .success(self.info) }, cancel: { self.cancelCount += 1 }))

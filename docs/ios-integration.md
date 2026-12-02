@@ -44,12 +44,12 @@ flowchart LR
 
 ## 校园试点的课表登录
 
-Swift 宿主由 `CAMPUS_TIMETABLE_PILOT` 和 `CAMPUS_CLASSROOMS_PILOT` 分别启用两项能力。默认构建和签名离线 TestFlight 均关闭。宿主的 `CampusRepositories` 在 HTTP 层独立限制相应的校园 API。以下登录流程适用于课表试点。
+Swift 宿主由 `CAMPUS_TIMETABLE_PILOT` 和 `CAMPUS_CLASSROOMS_PILOT` 分别启用两项能力。默认构建和签名离线 TestFlight 均关闭。宿主的 `CampusRepositories` 在 HTTP 层独立限制相应的校园 API。模拟器可用 `UPCPocketCampusPilot` Scheme 进行用户手动测试。以下登录流程适用于课表试点。
 
 1. 用户发起登录后，宿主先撤下旧校园课表并清理快照，再通过 `SchoolKitService` 创建新尝试。保留返回的 `TimetableLogin`，每次尝试创建独立的 `WKWebViewConfiguration`，设置 `websiteDataStore = .nonPersistent()`，加载 `loginUrl`。
 2. 在 `WKNavigationDelegate` 中用 `attempt.allowsNavigation(url:)` 判断文档导航，拒绝空 target frame、弹窗及不匹配的 URL，并使用系统默认 TLS 校验。密码和验证步骤均留在校方页面。 [WebKit 临时存储](https://developer.apple.com/documentation/webkit/wkwebsitedatastore/nonpersistent())
-3. 主文档加载完成后，用 `attempt.isLandingPage(url:)` 检查课表落地页。从本次 WebView 的 Cookie store 读取 Cookie，向 `completeLogin(login:landingUrl:cookies:)` 传入精确属于 `app.upc.edu.cn` 的项。每次尝试只开启一个交接请求。 [读取 WebKit Cookie](https://developer.apple.com/documentation/webkit/wkhttpcookiestore/getallcookies(_:))
-4. KMP 以已校验的 Cookie 请求课表索引，只有索引读取且新快照落盘成功时才返回 `TimetableIndex`。收起登录视图并释放独立 WebView。取消或验证失败时撤销会话并清理快照。会话代次在发布和写入前复核，已取消的请求无法发布结果。 [登录页面](../iosApp/Sources/SchoolLoginView.swift) · [会话状态](../iosApp/Sources/TimetableModel.swift)
+3. 主文档加载完成后，用 `attempt.isLandingPage(url:)` 检查课表落地页。从本次 WebView 的 Cookie store 读取 Cookie，向 `completeLogin(login:landingUrl:cookies:)` 传入精确属于 `app.upc.edu.cn` 的项。同一时刻只验证一次，登录页提供手动验证以处理网页脚本延后写入 Cookie 或临时请求失败。 [读取 WebKit Cookie](https://developer.apple.com/documentation/webkit/wkhttpcookiestore/getallcookies(_:))
+4. KMP 以已校验的 Cookie 请求课表索引，只有索引读取且新快照落盘成功时才返回 `TimetableIndex`。收起登录视图并释放独立 WebView。各登录入口都自动同步当前教学周，从已有课表的同步操作进入登录时保留有效的选周。已登录后切周先读缓存，缺失时查询该周。用户取消或遇到不可重试的验证错误时，撤销会话并清理快照。会话代次在发布和写入前复核，已取消的请求无法发布结果。 [登录页面](../iosApp/Sources/SchoolLoginView.swift) · [会话状态](../iosApp/Sources/TimetableModel.swift)
 
 接入片段使用 Swift async 导入。导航代理应先持有 `TimetableLogin`，再调用 `webView.load`。
 
@@ -104,7 +104,7 @@ func completeTimetableLogin(
 
 ## 校园通讯录与服务入口
 
-XcodeGen 将 `DirectoryData.json` 加入 App bundle。SwiftUI 从 bundle 加载该资源，KMP 负责解析、校验和筛选。资料只收录学校公开的办公电话、办事地点和官网来源，离线可用。校园通讯录走原生页面。普通构建的空闲教室页面提供校方网页，官网条目交由系统浏览器打开。唐岛湾电费沿用校方微信授权入口，古镇口由独立官网处理，TLS 校验由系统执行。 [SwiftUI 通讯录](../iosApp/Sources/DirectoryView.swift) · [KMP 目录](../shared/src/commonMain/kotlin/com/upcpocket/shared/directory/CampusDirectory.kt) · [资料许可](../iosApp/Sources/DirectoryLicense.txt)
+XcodeGen 将 `DirectoryData.json` 加入 App bundle。SwiftUI 从 bundle 加载该资源，KMP 负责解析、校验和筛选。资料只收录学校公开的办公电话、办事地点和官网来源，离线可用。校园通讯录走原生页面。普通构建的空闲教室页面提供校方网页。启用校园能力时，服务目录中的课表和空闲教室走各自的原生页面。官网条目交由系统浏览器打开。唐岛湾电费沿用校方微信授权入口，古镇口由独立官网处理，TLS 校验由系统执行。 [SwiftUI 通讯录](../iosApp/Sources/DirectoryView.swift) · [KMP 目录](../shared/src/commonMain/kotlin/com/upcpocket/shared/directory/CampusDirectory.kt) · [资料许可](../iosApp/Sources/DirectoryLicense.txt)
 
 ## 持久化与验收
 
